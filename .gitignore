@@ -1,0 +1,13 @@
+# data (downloaded via scripts/download_wesad.sh)
+data/raw/
+data/processed/*
+!data/processed/.gitkeep
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+.pytest_cache/
+weights/
