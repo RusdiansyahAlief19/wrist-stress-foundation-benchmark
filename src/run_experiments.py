@@ -113,7 +113,10 @@ def run_one(X, y, groups, model, grid, scheme, seed, n_classes, n_jobs):
     return pd.DataFrame(rows)
 
 
-def evaluate(table, sets, args) -> pd.DataFrame:
+def evaluate(table, sets, args, ckpt_dir: Path) -> pd.DataFrame:
+    """Each (scheme, feature set, model, seed) run is saved as soon as it finishes, so an
+    interrupted session resumes from the last finished run instead of starting over."""
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
     y = table["y"].to_numpy()
     groups = table["subject"].to_numpy()
     n_classes = len(np.unique(y))
@@ -124,15 +127,25 @@ def evaluate(table, sets, args) -> pd.DataFrame:
             for m_name in args.models:
                 seeds = args.seeds if m_name in STOCHASTIC else args.seeds[:1]
                 for seed in seeds:
+                    ckpt = ckpt_dir / f"{scheme}__{fs_name}__{m_name}__seed{seed}.csv.gz"
                     t0 = time.time()
-                    model = build_models(seed=seed, n_jobs=1)[m_name]
-                    pr = run_one(X, y, groups, model, PARAM_GRIDS[m_name], scheme, seed,
-                                 n_classes, args.n_jobs)
-                    pr = pr.assign(scheme=scheme, feature_set=fs_name, model=m_name, seed=seed)
+                    if ckpt.exists():
+                        pr = pd.read_csv(ckpt)
+                        status = "resumed"
+                    else:
+                        model = build_models(seed=seed, n_jobs=1)[m_name]
+                        pr = run_one(X, y, groups, model, PARAM_GRIDS[m_name], scheme, seed,
+                                     n_classes, args.n_jobs)
+                        pr = pr.assign(scheme=scheme, feature_set=fs_name, model=m_name,
+                                       seed=seed)
+                        tmp = ckpt.with_name(ckpt.name + ".tmp")
+                        pr.to_csv(tmp, index=False, compression="gzip")
+                        tmp.replace(ckpt)
+                        status = f"{time.time() - t0:.0f} s"
                     out.append(pr)
                     mcc = matthews_corrcoef(pr["y"], pr["pred"])
                     log(f"{scheme:6s} {fs_name:22s} {m_name:18s} seed={seed} "
-                        f"MCC={mcc:.3f} ({time.time() - t0:.0f} s)")
+                        f"MCC={mcc:.3f} ({status})")
     preds = pd.concat(out, ignore_index=True)
     meta = table[["subject", "condition", "order", "t_start"]].reset_index(drop=True)
     return preds.join(meta, on="row")
@@ -221,12 +234,15 @@ def main():
     table = load_or_build_features(args)
     embeddings = dict(e.split("=", 1) for e in args.embedding)
     sets = feature_matrices(table, embeddings)
-    preds = evaluate(table, sets, args)
-    summary = summarise(preds, args)
-
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     stem = f"exp1_{args.task}_w{int(args.win)}_s{int(args.step)}{args.tag}"
+    # checkpoints are shared between tags for the same task/window: a run is identified by
+    # scheme, feature set, model and seed, and its predictions do not depend on other sets
+    ckpt_dir = out / "checkpoints" / f"exp1_{args.task}_w{int(args.win)}_s{int(args.step)}"
+    preds = evaluate(table, sets, args, ckpt_dir)
+    summary = summarise(preds, args)
+
     preds.to_csv(out / f"{stem}_predictions.csv.gz", index=False)
     pd.DataFrame(summary["pooled"]).to_csv(out / f"{stem}_summary.csv", index=False)
     protocol = ROOT / "PROTOCOL.md"
