@@ -70,3 +70,27 @@ def test_subject_bootstrap_and_holm():
     adj = holm({"a": 0.01, "b": 0.04, "c": 0.03})
     assert adj["a"] == pytest.approx(0.03) and adj["c"] == pytest.approx(0.06)
     assert adj["b"] == pytest.approx(0.06)
+
+
+def test_embedding_join_survives_csv_round_trip(tmp_path):
+    """Regression: window starts such as 1234.5714 s must still match after the embedding CSV
+    is written and read back (a %.6g float format once dropped 88% of WESAD windows)."""
+    import pandas as pd
+    from run_experiments import feature_matrices
+    from features import GROUPS
+    t = 1234 + 4 / 7 + 30 * np.arange(6)
+    table = pd.DataFrame({"subject": ["S2"] * 6, "t_start": t})
+    for g in GROUPS.values():
+        for c in g:
+            table[c] = 1.0
+    table.to_csv(tmp_path / "win.csv", index=False)
+    table = pd.read_csv(tmp_path / "win.csv")
+    emb = pd.DataFrame({"subject": ["S2"] * 6, "t_start": t,
+                        "e0": np.arange(6, dtype=np.float32)})
+    emb.to_csv(tmp_path / "emb.csv", index=False)
+    sets, tags = feature_matrices(table, {"E1": str(tmp_path / "emb.csv")})
+    assert sets["E1"]["e0"].tolist() == list(range(6))
+    assert tags["E1"].startswith("E1-") and tags["C_E1+F3"].startswith("C_E1+F3-")
+    emb.to_csv(tmp_path / "bad.csv", index=False, float_format="%.6g")
+    with pytest.raises(SystemExit):
+        feature_matrices(table, {"E1": str(tmp_path / "bad.csv")})

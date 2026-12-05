@@ -63,18 +63,33 @@ def load_or_build_features(args) -> pd.DataFrame:
     return table
 
 
-def feature_matrices(table: pd.DataFrame, embeddings: dict) -> dict:
+def _join_key(df: pd.DataFrame) -> pd.DataFrame:
+    # window start times are multiples of 1/700 s; round to 1 ms so text round-trips match
+    return pd.DataFrame({"subject": df["subject"].astype(str),
+                         "t_ms": np.round(df["t_start"].astype(float) * 1000).astype(np.int64)})
+
+
+def feature_matrices(table: pd.DataFrame, embeddings: dict):
+    """Returns (feature sets, checkpoint tags). An embedding set's tag holds a hash of its file,
+    so checkpoints made from a different embedding file are never reused."""
     sets = {name: select(table, groups) for name, groups in FEATURE_SETS.items()}
+    tags = {name: name for name in sets}
     for name, path in embeddings.items():
         emb = pd.read_csv(path)
-        merged = table[KEY].merge(emb, on=KEY, how="left", validate="one_to_one")
         cols = [c for c in emb.columns if c not in KEY]
-        missing = merged[cols].isna().all(axis=1).sum()
+        left = _join_key(table)
+        right = pd.concat([_join_key(emb), emb[cols]], axis=1)
+        merged = left.merge(right, on=["subject", "t_ms"], how="left", validate="one_to_one")
+        missing = int(merged[cols].isna().all(axis=1).sum())
         if missing:
-            log(f"WARNING {name}: {missing} windows have no embedding (imputed)")
+            raise SystemExit(f"ERROR {name}: {missing} of {len(table)} windows have no embedding "
+                             f"in {path}. Re-extract the embeddings for this window table.")
         sets[name] = merged[cols].set_axis(table.index)
         sets[f"C_{name}+F3"] = pd.concat([sets["F3_classic_all"], sets[name]], axis=1)
-    return sets
+        digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()[:8]
+        tags[name] = f"{name}-{digest}"
+        tags[f"C_{name}+F3"] = f"C_{name}+F3-{digest}"
+    return sets, tags
 
 
 # ------------------------------------------------------------------ evaluation
@@ -113,7 +128,7 @@ def run_one(X, y, groups, model, grid, scheme, seed, n_classes, n_jobs):
     return pd.DataFrame(rows)
 
 
-def evaluate(table, sets, args, ckpt_dir: Path) -> pd.DataFrame:
+def evaluate(table, sets, tags, args, ckpt_dir: Path) -> pd.DataFrame:
     """Each (scheme, feature set, model, seed) run is saved as soon as it finishes, so an
     interrupted session resumes from the last finished run instead of starting over."""
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -127,7 +142,7 @@ def evaluate(table, sets, args, ckpt_dir: Path) -> pd.DataFrame:
             for m_name in args.models:
                 seeds = args.seeds if m_name in STOCHASTIC else args.seeds[:1]
                 for seed in seeds:
-                    ckpt = ckpt_dir / f"{scheme}__{fs_name}__{m_name}__seed{seed}.csv.gz"
+                    ckpt = ckpt_dir / f"{scheme}__{tags[fs_name]}__{m_name}__seed{seed}.csv.gz"
                     t0 = time.time()
                     if ckpt.exists():
                         pr = pd.read_csv(ckpt)
@@ -233,14 +248,14 @@ def main():
 
     table = load_or_build_features(args)
     embeddings = dict(e.split("=", 1) for e in args.embedding)
-    sets = feature_matrices(table, embeddings)
+    sets, tags = feature_matrices(table, embeddings)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     stem = f"exp1_{args.task}_w{int(args.win)}_s{int(args.step)}{args.tag}"
     # checkpoints are shared between tags for the same task/window: a run is identified by
     # scheme, feature set, model and seed, and its predictions do not depend on other sets
     ckpt_dir = out / "checkpoints" / f"exp1_{args.task}_w{int(args.win)}_s{int(args.step)}"
-    preds = evaluate(table, sets, args, ckpt_dir)
+    preds = evaluate(table, sets, tags, args, ckpt_dir)
     summary = summarise(preds, args)
 
     preds.to_csv(out / f"{stem}_predictions.csv.gz", index=False)
@@ -253,7 +268,7 @@ def main():
         "n_windows": int(len(table)), "n_subjects": int(table["subject"].nunique()),
         "class_counts": {int(k): int(v) for k, v in table["y"].value_counts().items()},
         "seeds": args.seeds, "models": args.models, "schemes": args.schemes,
-        "feature_sets": list(sets), "embeddings": embeddings,
+        "feature_sets": list(sets), "embeddings": embeddings, "checkpoint_tags": tags,
         "protocol_sha256": hashlib.sha256(protocol.read_bytes()).hexdigest() if protocol.exists() else None,
         "python": platform.python_version(), "sklearn": sklearn.__version__,
         "xgboost": xgboost.__version__, "finished": time.strftime("%Y-%m-%d %H:%M:%S"),

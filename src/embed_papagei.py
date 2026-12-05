@@ -109,7 +109,11 @@ def main():
         print(f"{subject}: {len(g)} windows, {time.time() - t0:.0f} s", flush=True)
     cols = ["subject", "t_start"] + [f"papagei_{i}" for i in range(MODEL_CONFIG["n_classes"])]
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows, columns=cols).to_csv(args.out, index=False, float_format="%.6g")
+    df = pd.DataFrame(rows, columns=cols)
+    emb_cols = cols[2:]
+    df[emb_cols] = df[emb_cols].astype(np.float32)
+    # no global float_format: t_start must keep full precision, it is the join key
+    df.to_csv(args.out, index=False)
     print(f"wrote {args.out} ({len(rows)} windows, device={device}, "
           f"weights={'random' if not args.weights else args.weights})")
 
