@@ -11,3 +11,4 @@ venv/
 .DS_Store
 .pytest_cache/
 weights/
+results/checkpoints/

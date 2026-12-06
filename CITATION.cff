@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Wrist-Based Stress Detection: Foundation Model Embeddings vs Classic Features"
+type: software
+authors:
+  - family-names: "Alief"
+    given-names: "Rusdiansyah"
+repository-code: "https://github.com/RusdiansyahAlief19/wrist-stress-foundation-benchmark"
+license: MIT
+date-released: "2026-12-04"
+keywords:
+  - stress detection
+  - wearable sensors
+  - photoplethysmography
+  - electrodermal activity
+  - foundation models
+  - leave-one-subject-out
+  - WESAD
