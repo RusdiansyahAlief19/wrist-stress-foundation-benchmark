@@ -18,7 +18,7 @@
 | --- | --- |
 | Evaluation protocol | locked as git tag [`protocol-v1`](PROTOCOL.md) before any run on real data |
 | WESAD binary, classic features + position control | done ([results](results/exp1_binary_w60_s30.json)) |
-| WESAD three-class | running |
+| WESAD three-class | running (`scripts/run_all.sh`) |
 | PaPaGei-S embeddings (E1) | running |
 | Cross-dataset (PhysioNet Wearable Device Dataset) | planned |
 | On-device prototype (ONNX, Android) | planned |

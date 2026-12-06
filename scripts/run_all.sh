@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Run every remaining WESAD experiment in order, skipping finished ones. Safe to start again at any
+# time: finished result files are skipped and unfinished ones resume from per-run checkpoints.
+#
+#   DRIVE_DIR=/content/drive/MyDrive/stress-research bash scripts/run_all.sh
+#
+# Designed to run in the background (see notebook cell "Run everything in the background"), so a
+# browser or network drop does not stop it. Progress: tail -f "$DRIVE_DIR/logs/run_all.log"
+set -uo pipefail
+cd "$(dirname "$0")/.."
+: "${DRIVE_DIR:?set DRIVE_DIR}"
+PROC="$DRIVE_DIR/processed"; RES="$DRIVE_DIR/results"
+PAPAGEI_DIR="${PAPAGEI_DIR:-/content/papagei}"
+mkdir -p "$PROC" "$RES" weights
+export PYTHONWARNINGS=ignore
+
+step() { echo; echo "=== $(date '+%F %T') $*"; }
+run_exp() {  # run_exp <stem> <args...>
+  local stem="$1"; shift
+  if [ -f "$RES/$stem.json" ]; then step "skip $stem (done)"; return 0; fi
+  step "run $stem"
+  python src/run_experiments.py --cache-dir "$PROC" --out-dir "$RES" "$@" ${EXTRA_ARGS:-} || { step "FAILED $stem"; return 1; }
+}
+
+# 1. classic features + position control
+run_exp exp1_binary_w60_s30 --task binary
+run_exp exp1_three_class_w60_s30 --task three_class
+
+# 2. PaPaGei-S embeddings
+if [ ! -d "$PAPAGEI_DIR" ]; then
+  git clone -q --depth 1 https://github.com/nokia-bell-labs/papagei-foundation-model "$PAPAGEI_DIR"
+fi
+[ -f weights/papagei_s.pt ] || cp "$DRIVE_DIR/papagei_s.pt" weights/papagei_s.pt 2>/dev/null || true
+bash scripts/download_data.sh papagei && cp data/checksums.sha256 "$DRIVE_DIR/checksums.sha256"
+[ -f "$DRIVE_DIR/papagei_s.pt" ] || cp weights/papagei_s.pt "$DRIVE_DIR/papagei_s.pt"
+for task in binary three_class; do
+  emb="$PROC/emb_papagei_${task}_w60_s30_v2.csv"
+  if [ ! -f "$emb" ]; then
+    step "extract PaPaGei embeddings ($task)"
+    python src/embed_papagei.py --papagei-dir "$PAPAGEI_DIR" --weights weights/papagei_s.pt \
+      --windows "$PROC/wesad_${task}_w60_s30.csv" --wesad-root data/raw/WESAD --out "$emb.tmp" \
+      && mv "$emb.tmp" "$emb"
+  fi
+  run_exp "exp1_${task}_w60_s30_papagei_v2" --task "$task" --embedding "E1_papagei=$emb" --tag _papagei_v2
+done
+
+# 3. sensitivity: no window overlap
+run_exp exp1_binary_w60_s60 --task binary --step 60
+
+step "ALL DONE"
