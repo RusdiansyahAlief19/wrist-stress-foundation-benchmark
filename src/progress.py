@@ -65,7 +65,18 @@ def bar(frac: float, width: int = 30) -> str:
     return "#" * full + "-" * (width - full)
 
 
+class DriveDisconnected(RuntimeError):
+    """The Drive mount dropped (typically after a network change)."""
+
+
 def report(drive_dir: str) -> bool:
+    try:
+        return _report(drive_dir)
+    except OSError as err:   # e.g. [Errno 107] Transport endpoint is not connected
+        raise DriveDisconnected(str(err)) from err
+
+
+def _report(drive_dir: str) -> bool:
     results = Path(drive_dir) / "results"
     lines, all_done, rem, tot_c, done_c = [], True, 0.0, 0.0, 0.0
     for label, folder, sets, factor, rf in STAGES:
