@@ -59,7 +59,8 @@ Every window uses only its own samples. No step uses labels or other subjects' d
 - Hyperparameters: `GridSearchCV` with MCC scoring, inner `GroupKFold(5)` over **training subjects
   only** (nested). Grids are in `src/models.py`.
 - Decision threshold fixed at the classifier default; never tuned.
-- Random forest and XGBoost: seeds 0-4, results averaged. LR and SVM: seed 0.
+- Random forest and XGBoost: seeds 0-4, results averaged. LR and SVM: seed 0. (Reduced to seed 0
+  only in later runs, see Deviation 1.)
 
 ## Evaluation schemes
 
@@ -96,4 +97,11 @@ Task definitions, labels, window length and step, folds, primary metric, statist
 
 ## Deviations
 
-_None yet._
+1. **2026-12-07: one seed instead of five for random forest and XGBoost** in all runs after the
+   first WESAD binary run (classic features + position control), to cut compute time on free
+   Colab. In that completed five-seed run, the standard deviation of LOSO MCC across seeds was at
+   most 0.010 for every representation and classifier (`MCC_seed_sd` in
+   `results/exp1_binary_w60_s30.json`), so one seed changes the conclusions very little.
+   For paired comparisons on binary, seed 0 of the five-seed run can be selected from its
+   predictions file (column `seed`). Result files written after this edit record the SHA-256 of
+   this edited file; the locked protocol is the git tag `protocol-v1`.

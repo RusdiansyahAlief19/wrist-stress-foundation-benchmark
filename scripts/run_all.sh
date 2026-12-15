@@ -7,6 +7,9 @@
 # Designed to run in the background (see notebook cell "Run everything in the background"), so a
 # browser or network drop does not stop it. Progress: tail -f "$DRIVE_DIR/logs/run_all.log"
 set -uo pipefail
+# Deviation 1 (PROTOCOL.md): random forest and XGBoost use seed 0 only in the remaining runs.
+# For the original five seeds: SEEDS="0 1 2 3 4" bash scripts/run_all.sh
+SEEDS="${SEEDS:-0}"
 cd "$(dirname "$0")/.."
 : "${DRIVE_DIR:?set DRIVE_DIR}"
 PROC="$DRIVE_DIR/processed"; RES="$DRIVE_DIR/results"
@@ -19,7 +22,7 @@ run_exp() {  # run_exp <stem> <args...>
   local stem="$1"; shift
   if [ -f "$RES/$stem.json" ]; then step "skip $stem (done)"; return 0; fi
   step "run $stem"
-  python src/run_experiments.py --cache-dir "$PROC" --out-dir "$RES" "$@" ${EXTRA_ARGS:-} || { step "FAILED $stem"; return 1; }
+  python src/run_experiments.py --cache-dir "$PROC" --out-dir "$RES" "$@" --seeds $SEEDS ${EXTRA_ARGS:-} || { step "FAILED $stem"; return 1; }
 }
 
 # 1. classic features + position control

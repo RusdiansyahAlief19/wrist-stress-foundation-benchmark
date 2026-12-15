@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 SCHEMES = ["loso", "random"]
-MODELS = {"LogisticRegression": 1, "SVM": 1, "RandomForest": 5, "XGBoost": 5}   # seeds per model
+MODELS = {"LogisticRegression": 1, "SVM": 1, "RandomForest": 1, "XGBoost": 1}   # seeds per model (Deviation 1)
 # approximate minutes per run on a free Colab CPU
 COST = {("loso", "LogisticRegression"): 0.2, ("loso", "SVM"): 0.5, ("loso", "RandomForest"): 7,
         ("loso", "XGBoost"): 3, ("random", "LogisticRegression"): 0.05, ("random", "SVM"): 0.1,

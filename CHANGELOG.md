@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-16
+- Deviation 1: remaining runs use one seed for random forest and XGBoost (about 3 h instead of about 12 h).
+
 ## 2026-12-07
 - Interim WESAD binary results (classic features, position control) added to `results/`.
 - WESAD checksum recorded in `data/checksums.sha256`.
