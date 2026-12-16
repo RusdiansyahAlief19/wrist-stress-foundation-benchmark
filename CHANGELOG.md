@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-16 (later)
+- Deviation 2: three-class PaPaGei runs use only LR and SVM (RF/XGBoost on 512-d embeddings are too slow).
+
 ## 2026-12-16
 - Deviation 1: remaining runs use one seed for random forest and XGBoost (about 3 h instead of about 12 h).
 

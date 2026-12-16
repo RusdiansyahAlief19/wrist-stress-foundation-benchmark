@@ -36,6 +36,8 @@ fi
 [ -f weights/papagei_s.pt ] || cp "$DRIVE_DIR/papagei_s.pt" weights/papagei_s.pt 2>/dev/null || true
 bash scripts/download_data.sh papagei && cp data/checksums.sha256 "$DRIVE_DIR/checksums.sha256"
 [ -f "$DRIVE_DIR/papagei_s.pt" ] || cp weights/papagei_s.pt "$DRIVE_DIR/papagei_s.pt"
+# Deviation 2 (PROTOCOL.md): on 512-d embeddings, random forest and XGBoost take 1 to 2 hours per run
+# (nested tuning x 15 folds), so for the secondary three-class task only LR and SVM are run.
 for task in binary three_class; do
   emb="$PROC/emb_papagei_${task}_w60_s30_v2.csv"
   if [ ! -f "$emb" ]; then
@@ -44,7 +46,8 @@ for task in binary three_class; do
       --windows "$PROC/wesad_${task}_w60_s30.csv" --wesad-root data/raw/WESAD --out "$emb.tmp" \
       && mv "$emb.tmp" "$emb"
   fi
-  run_exp "exp1_${task}_w60_s30_papagei_v2" --task "$task" --embedding "E1_papagei=$emb" --tag _papagei_v2
+  if [ "$task" = "three_class" ]; then MODELS_ARG="--models LogisticRegression SVM"; else MODELS_ARG=""; fi
+  run_exp "exp1_${task}_w60_s30_papagei_v2" --task "$task" --embedding "E1_papagei=$emb" --tag _papagei_v2 $MODELS_ARG
 done
 
 # 3. sensitivity: no window overlap

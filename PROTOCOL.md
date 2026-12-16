@@ -105,3 +105,8 @@ Task definitions, labels, window length and step, folds, primary metric, statist
    For paired comparisons on binary, seed 0 of the five-seed run can be selected from its
    predictions file (column `seed`). Result files written after this edit record the SHA-256 of
    this edited file; the locked protocol is the git tag `protocol-v1`.
+2. **2026-12-16: three-class PaPaGei runs use only logistic regression and SVM.** With real
+   512-dimensional embeddings, random forest and XGBoost took 30 to 65 minutes per LOSO run on
+   free Colab (nested tuning, 15 folds), which made the secondary three-class task with embeddings
+   impractical. The binary task (primary) keeps all four classifiers. Earlier time estimates were
+   based on a faulty embedding file and were too low.
