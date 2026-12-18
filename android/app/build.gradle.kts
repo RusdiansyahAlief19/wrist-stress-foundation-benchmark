@@ -43,6 +43,9 @@ android {
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // Compress the native libraries in the APK (about 40 MB -> under 20 MB to download);
+        // Android unpacks them once at install.
+        jniLibs.useLegacyPackaging = true
     }
 }
 
