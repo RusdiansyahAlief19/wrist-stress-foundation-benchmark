@@ -45,7 +45,8 @@ get_wesad() {
   rm -rf data/raw/WESAD                       # a half-finished unzip from an earlier runtime
   local try
   for try in 1 2; do
-    if [ ! -f data/raw/WESAD.zip ] && [ -f "$DRIVE_DIR/WESAD.zip" ]; then
+    # first try: a copy on Drive if there is one; second try: always the official link
+    if [ "$try" = 1 ] && [ ! -f data/raw/WESAD.zip ] && [ -f "$DRIVE_DIR/WESAD.zip" ]; then
       cp "$DRIVE_DIR/WESAD.zip" data/raw/WESAD.zip
     fi
     CURL_OPTS="-sS" bash scripts/download_data.sh wesad && wesad_ok && { echo "WESAD ready"; return 0; }
