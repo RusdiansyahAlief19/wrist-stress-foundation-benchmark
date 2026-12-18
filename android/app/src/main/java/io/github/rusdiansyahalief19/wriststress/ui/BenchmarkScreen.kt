@@ -238,6 +238,10 @@ internal fun ResultTable(r: JSONObject) {
             style = Type.small,
         )
         Text("Started ${r.optString("started_utc")} (UTC) · thermal ${r.optString("thermal_status_start")} → ${r.optString("thermal_status_end")}", style = Type.small)
+        if (d.optBoolean("is_emulator")) {
+            Spacer(Modifier.height(6.dp))
+            Text("EMULATOR: these timings come from the PC's processor, not from a phone.", style = Type.label)
+        }
         Spacer(Modifier.height(8.dp))
     }
     val models = r.optJSONArray("models") ?: return

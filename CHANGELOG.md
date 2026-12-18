@@ -7,6 +7,8 @@
   user picks, not bundled.
 - `src/app_assets.py` writes the app's inputs and x86 reference outputs; `tests/test_app_assets.py`.
 - Workflow `android` builds the APK.
+- 0.1.1: `-Pabi=x86_64` builds an APK for the Android Studio emulator; results from an emulator
+  are flagged (`is_emulator`) so they are not mistaken for phone measurements.
 
 ## 2026-12-18 (evening)
 - `src/time_pipeline.py`: feature extraction and PaPaGei preprocessing time per window

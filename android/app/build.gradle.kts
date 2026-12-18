@@ -15,11 +15,12 @@ android {
         applicationId = "io.github.rusdiansyahalief19.wriststress"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         buildConfigField("String", "ORT_VERSION", "\"$ortVersion\"")
-        // 64-bit ARM only: almost every phone in use, and a quarter of the APK size with all ABIs
-        ndk { abiFilters += "arm64-v8a" }
+        // 64-bit ARM by default: almost every phone in use. For the Android Studio emulator on a PC:
+        // ./gradlew assembleRelease -Pabi=x86_64
+        ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a").split(",") }
     }
 
     buildTypes {

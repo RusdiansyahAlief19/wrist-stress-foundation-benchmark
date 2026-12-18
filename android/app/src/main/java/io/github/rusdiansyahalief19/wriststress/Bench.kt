@@ -219,6 +219,7 @@ class Benchmark(
             put("sdk_int", Build.VERSION.SDK_INT)
             put("cpu_cores", Runtime.getRuntime().availableProcessors())
             put("ram_total_mb", mem.totalMem / (1024 * 1024))
+            put("is_emulator", isEmulator())
         }
     }
 
@@ -242,6 +243,11 @@ class Benchmark(
             .split(Regex("\\s+"))[1].toLong()
     }.getOrNull()
 }
+
+/** The Android Studio emulator runs on the PC's processor: its timings are not phone timings. */
+fun isEmulator(): Boolean =
+    Build.HARDWARE in setOf("ranchu", "goldfish") || Build.FINGERPRINT.startsWith("generic") ||
+        Build.FINGERPRINT.contains("emulator") || Build.PRODUCT.contains("sdk")
 
 fun percentile(sorted: DoubleArray, q: Double): Double {
     val pos = q * (sorted.size - 1)

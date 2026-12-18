@@ -162,7 +162,9 @@ cd android && ./gradlew assembleRelease     # JDK 17+, Android SDK platform 35
 ```
 
 The APK (`android/app/build/outputs/apk/release/app-release.apk`, arm64-v8a) is signed with the
-debug key so that it can be installed directly. The `android` workflow builds the same APK on
+debug key so that it can be installed directly. `./gradlew assembleRelease -Pabi=x86_64` builds a
+version for the Android Studio emulator; the app marks its results as emulator results, because
+they come from the PC's processor and are not phone measurements. The `android` workflow builds the same APK on
 every change under `android/`.
 
 ## Design
