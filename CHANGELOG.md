@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18
+- `run_all.sh` fetches WESAD itself after a Colab runtime reset (from Drive if a copy is there, else
+  the official link), so the no-overlap run no longer fails on a missing `S2.pkl`.
+- `run_all.sh` ends with `FINISHED WITH ERRORS: ...` and exit code 1 when a step fails, instead of
+  always `ALL DONE`; the progress cell lists the failed steps with their error line.
+- PaPaGei model and weights are set up only while an embedding file is missing.
+- Feature caches are written to a temporary file and then renamed.
+- PaPaGei-S weights checksum committed to `data/checksums.sha256`.
+
 ## 2026-12-16 (later)
 - Deviation 2: three-class PaPaGei runs use only LR and SVM (RF/XGBoost on 512-d embeddings are too slow).
 

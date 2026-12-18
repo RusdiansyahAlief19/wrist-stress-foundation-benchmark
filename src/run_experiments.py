@@ -59,7 +59,9 @@ def load_or_build_features(args) -> pd.DataFrame:
     log(f"signal features in {time.time() - t0:.0f} s")
     table = pd.concat([win, position_features(win), sig], axis=1)
     cache.parent.mkdir(parents=True, exist_ok=True)
-    table.to_csv(cache, index=False)
+    tmp = cache.with_name(cache.name + ".tmp")   # write then rename, so a dropped Drive leaves no half file
+    table.to_csv(tmp, index=False)
+    tmp.replace(cache)
     return table
 
 

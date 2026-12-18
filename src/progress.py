@@ -96,11 +96,32 @@ def _report(drive_dir: str) -> bool:
                  f"about {rem / 60:.1f} h of compute left (rough estimate)")
     log = Path(drive_dir) / "logs" / "run_all.log"
     if log.exists():
-        tail = [l for l in log.read_text(errors="ignore").splitlines() if l.strip()][-1:]
-        if tail:
-            lines.append(f"last log line: {tail[0][:110]}")
+        text = [l for l in log.read_text(errors="ignore").splitlines() if l.strip()]
+        if text:
+            lines.append(f"last log line: {text[-1][:110]}")
+        for stem, err in last_run_failures(text):
+            lines.append(f"FAILED in the last run: {stem}  <-  {err[:120]}")
     print("\n".join(lines))
     return all_done
+
+
+_START = re.compile(r"^=== \S+ \S+ START run_all$")
+_CYCLE = re.compile(r"^=== \S+ \S+ (skip exp1_binary_w60_s30 \(done\)|run exp1_binary_w60_s30)$")  # logs before START
+_FAILED = re.compile(r"^=== \S+ \S+ FAILED (.+)$")
+
+
+def last_run_failures(lines):
+    """(stage, error line) for every FAILED stage in the most recent start of run_all.sh."""
+    start = max((i for i, l in enumerate(lines) if _START.match(l)), default=-1)
+    if start < 0:
+        start = max((i for i, l in enumerate(lines) if _CYCLE.match(l)), default=0)
+    out = []
+    for i in range(start, len(lines)):
+        m = _FAILED.match(lines[i])
+        if m:
+            prev = [l for l in lines[start:i] if not l.startswith("=== ")]
+            out.append((m.group(1), prev[-1].strip() if prev else "(no message)"))
+    return out
 
 
 def main():
