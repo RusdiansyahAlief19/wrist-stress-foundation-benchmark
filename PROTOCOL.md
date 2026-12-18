@@ -110,3 +110,38 @@ Task definitions, labels, window length and step, folds, primary metric, statist
    free Colab (nested tuning, 15 folds), which made the secondary three-class task with embeddings
    impractical. The binary task (primary) keeps all four classifiers. Earlier time estimates were
    based on a faulty embedding file and were too low.
+3. **2026-12-18: Wearable Device Dataset (PhysioNet v1.0.1): phase labels and cross-dataset
+   details.** Written after reading the dataset's `README.txt`, `data_constraints.txt`,
+   `Stress_Level_v1.csv`, `Stress_Level_v2.csv` and the authors' notebook `Wearable_Dataset.ipynb`
+   (its protocol figures and the tag intervals it shades as stress), and **before any model was
+   trained or evaluated on this dataset**.
+   - *Sessions:* `STRESS` folder only. Button presses in `tags.csv` are numbered 1..n in time
+     order; times are relative to the session start (first row of each signal file).
+   - *Version 1* (S01-S18, 13 presses): baseline = presses 1-2; Stroop 3-4; first rest 4-5;
+     TMCT 5-6; second rest 6-7; real opinion 7-8; opposite opinion 9-10; subtraction 11-12.
+     Press 13 and the gaps 2-3, 8-9, 10-11 (instructions, self-reports) are not used.
+   - *Version 2* (f01-f18, 9 presses): baseline = the last 180 s before press 1 (the version 1
+     baseline length; the version 2 figure gives no baseline length, and in some sessions more
+     than 30 minutes of recording come before press 1); TMCT 2-3; first rest 3-4; real opinion
+     4-5; opposite opinion 6-7; second rest 7-8; subtraction 8-9. Gaps 1-2 and 5-6 are not used.
+   - *Labels:* stress = Stroop, TMCT, real opinion, opposite opinion, subtraction (the intervals
+     the authors' notebook marks as stress). Non-stress = baseline, first rest, second rest.
+     Windows follow the WESAD rule (60 s, step 30 s, inside one segment), so the 30 s tasks give no
+     windows and stress windows come from Stroop and TMCT. Only the binary task is used.
+   - *Subjects:* f07 is excluded (sensors for PPG and temperature covered, `data_constraints.txt`).
+     S02: signals are cut at 1548 s, where the duplicated copy starts (EDA row 6,195 in
+     `data_constraints.txt`); all its presses are before 1297 s. f14: the baseline is the last
+     180 s of `f14_a`, the other segments come from `f14_b`; both files are placed on one time
+     line and the gap between them stays empty. f13 is kept, because `data_constraints.txt` lists
+     no problem for it. This gives 35 subjects. Same device and units as WESAD; no rescaling.
+   - *Cross-dataset schemes:* (a) train on all WESAD binary windows (60 s, step 30 s), test on all
+     PhysioNet windows; (b) the reverse. Hyperparameters by `GridSearchCV` with `GroupKFold(5)` over
+     the training dataset's subjects; imputer and scaler fitted on the training dataset only;
+     nothing is fitted on the test dataset. All four classifiers, seed 0. Representations P0, F1,
+     F2, F3, E1 and C_E1+F3 (PhysioNet E1 extracted with the same code and weights as WESAD).
+   - *Reference (added):* LOSO within PhysioNet (35 folds) with logistic regression and SVM only,
+     for the same compute reason as Deviation 2, to show how much is lost by changing dataset.
+   - *Metrics and tests:* MCC (primary), AUC, macro-F1 and balanced accuracy on the test dataset;
+     95 % CI by bootstrap over test subjects. McNemar and DeLong for E1 vs F3, C_E1+F3 vs F3 and
+     F3 vs P0, per classifier and direction, Holm-corrected over these three comparisons.
+     PhysioNet LOSO: paired Wilcoxon with Holm, as for WESAD.
