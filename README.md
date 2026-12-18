@@ -17,34 +17,64 @@
 | Step | State |
 | --- | --- |
 | Evaluation protocol | locked as git tag [`protocol-v1`](PROTOCOL.md) before any run on real data |
-| WESAD binary, classic features + position control | done ([results](results/exp1_binary_w60_s30.json)) |
-| WESAD three-class | running (`scripts/run_all.sh`) |
-| PaPaGei-S embeddings (E1) | running |
+| WESAD binary and three-class, classic features + position control | done |
+| PaPaGei-S embeddings (E1) and E1 + classic features | done |
+| Sensitivity: windows without overlap | done |
 | Cross-dataset (PhysioNet Wearable Device Dataset) | planned |
 | On-device prototype (ONNX, Android) | planned |
 
-## Interim results: WESAD binary (stress vs non-stress)
+## Results on WESAD
 
-Wrist signals only, 60 s windows, 1,042 windows from 15 subjects. Best classifier per
-representation under leave-one-subject-out (LOSO); 95 % CI by resampling subjects. Generated with
-`python src/make_tables.py results/exp1_binary_w60_s30.json`.
+Wrist signals only, 60 s windows from 15 subjects. Best classifier per representation under
+leave-one-subject-out (LOSO); 95 % CI by resampling subjects; leakage gap = random-split MCC minus
+LOSO MCC. Tables generated with `python src/make_tables.py results/<file>.json`.
+
+**Binary (stress vs non-stress), 1,042 windows** (`exp1_binary_w60_s30_papagei_v2.json`)
 
 | Representation | Best classifier (LOSO) | LOSO MCC [95% CI] | Random-split MCC | Leakage gap |
 | --- | --- | --- | --- | --- |
 | P0 window position only (no signal) | SVM | 0.973 [0.955, 0.989] | 0.977 | +0.005 |
 | F3 all classic features | SVM | 0.862 [0.804, 0.917] | 0.970 | +0.109 |
+| E1 PaPaGei-S + F3 | XGBoost | 0.813 [0.682, 0.923] | 0.972 | +0.159 |
 | F2 EDA + temperature + ACC | SVM | 0.790 [0.656, 0.896] | 0.961 | +0.171 |
 | F1 HRV from BVP | Logistic regression | 0.725 [0.641, 0.808] | 0.774 | +0.049 |
+| E1 PaPaGei-S embedding | Logistic regression | 0.621 [0.523, 0.719] | 0.720 | +0.099 |
 
-Two findings so far:
+**Three-class (baseline / stress / amusement), 1,042 windows; PaPaGei rows with LR and SVM only**
+(`exp1_three_class_w60_s30_papagei_v2.json`)
 
-1. **Random window splits inflate results.** Physiological features gain up to 0.17 MCC when
-   windows of the same person appear in both training and test data.
-2. **Window position alone beats every physiological feature set, even under LOSO.** In WESAD the
-   protocol schedule gives away the label, so any representation has to be compared with this
-   position-only control, not only with other features (see Tao et al., 2026).
+| Representation | Best classifier (LOSO) | LOSO MCC [95% CI] | Random-split MCC | Leakage gap |
+| --- | --- | --- | --- | --- |
+| P0 window position only | SVM | 0.979 [0.963, 0.993] | 0.986 | +0.006 |
+| F2 EDA + temperature + ACC | SVM | 0.608 [0.507, 0.721] | 0.908 | +0.300 |
+| E1 PaPaGei-S + F3 | SVM | 0.582 [0.516, 0.649] | 0.858 | +0.276 |
+| F3 all classic features | SVM | 0.560 [0.473, 0.663] | 0.917 | +0.357 |
+| F1 HRV from BVP | Logistic regression | 0.352 [0.305, 0.396] | 0.464 | +0.112 |
+| E1 PaPaGei-S embedding | SVM | 0.333 [0.271, 0.399] | 0.638 | +0.305 |
 
-These are interim numbers; the paper reports the final runs from `results/`.
+**Sensitivity: binary without window overlap, 535 windows** (`exp1_binary_w60_s60.json`)
+
+| Representation | Best classifier (LOSO) | LOSO MCC [95% CI] | Random-split MCC | Leakage gap |
+| --- | --- | --- | --- | --- |
+| P0 window position only | Random forest | 0.960 [0.937, 0.986] | 0.960 | +0.000 |
+| F3 all classic features | Logistic regression | 0.888 [0.834, 0.938] | 0.903 | +0.014 |
+| F2 EDA + temperature + ACC | SVM | 0.748 [0.629, 0.859] | 0.906 | +0.158 |
+| F1 HRV from BVP | SVM | 0.737 [0.645, 0.827] | 0.780 | +0.043 |
+
+Findings:
+
+1. **Window position alone beats every physiological representation, even under LOSO**, in both
+   tasks and without window overlap. In WESAD the protocol schedule gives away the label, so a
+   representation has to be compared with this position-only control (see Tao et al., 2026).
+2. **Frozen PaPaGei-S embeddings are weaker than classic HRV + EDA features.** In the binary task E1
+   is below F3 for every classifier (paired Wilcoxon over subjects, Holm-corrected p ≤ 0.017 for
+   LR, SVM and XGBoost; p = 0.12 for random forest). Adding E1 to F3 does not improve on F3.
+3. **Random window splits inflate results**, by up to 0.17 MCC (binary) and 0.36 MCC (three-class)
+   for physiological features. The gap stays for EDA features without window overlap, so it is not
+   only caused by overlapping windows.
+
+Random forest and XGBoost use one seed after the first binary run, and three-class PaPaGei runs
+use LR and SVM only (deviations 1 and 2 in `PROTOCOL.md`).
 
 ## Design
 

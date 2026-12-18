@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-18
+- All WESAD runs finished: binary and three-class with PaPaGei-S, and the no-overlap sensitivity
+  run. Result files added to `results/`; README shows the final tables.
 - `run_all.sh` fetches WESAD itself after a Colab runtime reset (from Drive if a copy is there, else
   the official link), so the no-overlap run no longer fails on a missing `S2.pkl`.
 - `run_all.sh` ends with `FINISHED WITH ERRORS: ...` and exit code 1 when a step fails, instead of
