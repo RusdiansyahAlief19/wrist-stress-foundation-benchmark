@@ -23,7 +23,7 @@
 | Cross-dataset (PhysioNet Wearable Device Dataset), both directions | done |
 | On-device prototype: ONNX export and CPU checks | done |
 | On-device prototype: Android app for the phone measurement ([`android/`](android)) | built |
-| On-device prototype: latency and memory on an Android phone | to do |
+| On-device prototype: latency and memory on an Android phone (Galaxy Note10+) | done |
 
 ## Results on WESAD
 
@@ -149,6 +149,21 @@ for the phone measurement the protocol asks for. It has two screens:
 - **Demo** replays subject f14 of the Wearable Device Dataset (54 windows) and classifies each
   window on the phone with F3 + logistic regression trained on WESAD. Its MCC on that session,
   0.343, is close to the 0.345 over all 1,603 windows.
+
+**Phone result** (`results/exp3_phone_benchmark.json`: Samsung Galaxy Note10+, SM-N975F, Exynos 9825,
+Android 12, ONNX Runtime 1.29.0, one thread, batch 1, 100 timed runs after 10 warm-up runs, one
+run on one phone, thermal status "none" before and after). The classic models gave the same labels
+as ONNX Runtime on x86 for all 1,603 windows.
+
+| Model | Latency, median (p90) | Memory added (PSS) | Load time |
+| --- | --- | --- | --- |
+| F3 + logistic regression | 0.064 ms (0.115) | 2.5 MB | 1.7 ms |
+| F3 + SVM | 0.089 ms (0.171) | 0.6 MB | 2.4 ms |
+| PaPaGei-S encoder, float32 | 66.6 ms (66.8) | 35.7 MB | 422 ms |
+| PaPaGei-S encoder, int8 | 25.9 ms (26.1) | 8.0 MB | 204 ms |
+
+PaPaGei-S float32 matched the x86 embeddings (cosine 1.0). The int8 model differed from the float32
+one as on x86 (cosine min 0.828, mean 0.962) and matched the x86 int8 model (cosine min 0.9999).
 
 Features and pulse segments are computed beforehand by `src/app_assets.py`, so the phone runs the
 models only and its latencies exclude feature extraction, as in the table above. PaPaGei-S is not

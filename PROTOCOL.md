@@ -152,5 +152,5 @@ Task definitions, labels, window length and step, folds, primary metric, statist
    the Wearable Device Dataset drawn with seed 0. "LOSO MCC after quantisation" is measured with
    E1 on the Wearable Device Dataset (35 folds, logistic regression and SVM, McNemar against
    float32), not on WESAD, because the WESAD raw signals were not in the environment that ran the
-   export. Latency is first measured on an x86 CPU with one thread; the phone measurement is
-   still to be done.
+   export. Latency is first measured on an x86 CPU with one thread; the phone measurement was
+   made later (2026-12-18) on one phone, see `results/exp3_phone_benchmark.json`.

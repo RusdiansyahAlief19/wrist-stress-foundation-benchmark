@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-18 (night)
+- Phone measurement on a Galaxy Note10+ (`results/exp3_phone_benchmark.json`); README shows the table.
 - Android app in `android/` for the phone measurement: a Benchmark screen (load time, latency,
   memory and an output check against x86 for each exported model, saved as JSON) and a Demo screen
   that replays one session of the Wearable Device Dataset. PaPaGei-S is loaded from a file the
