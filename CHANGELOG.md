@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 (night)
+- Android app in `android/` for the phone measurement: a Benchmark screen (load time, latency,
+  memory and an output check against x86 for each exported model, saved as JSON) and a Demo screen
+  that replays one session of the Wearable Device Dataset. PaPaGei-S is loaded from a file the
+  user picks, not bundled.
+- `src/app_assets.py` writes the app's inputs and x86 reference outputs; `tests/test_app_assets.py`.
+- Workflow `android` builds the APK.
+
 ## 2026-12-18 (evening)
 - `src/time_pipeline.py`: feature extraction and PaPaGei preprocessing time per window
   (`results/exp3_pipeline_timing.json`).

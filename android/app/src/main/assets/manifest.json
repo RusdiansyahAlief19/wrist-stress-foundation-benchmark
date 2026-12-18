@@ -1,0 +1,36 @@
+{
+ "classic_features.bin": {
+  "dtype": "float32",
+  "shape": [
+   1603,
+   50
+  ],
+  "byte_order": "little"
+ },
+ "papagei_segments.bin": {
+  "dtype": "float32",
+  "shape": [
+   30,
+   6,
+   1,
+   1250
+  ],
+  "byte_order": "little"
+ },
+ "papagei_reference.bin": {
+  "dtype": "float32",
+  "shape": [
+   2,
+   30,
+   512
+  ],
+  "byte_order": "little",
+  "rows": [
+   "papagei_s_window.onnx",
+   "papagei_s_window_int8.onnx"
+  ]
+ },
+ "reference_runtime": "ONNX Runtime on x86, one thread",
+ "data_source": "Wearable Device Dataset v1.0.1 (Hongn et al., PhysioNet 2025, doi:10.13026/he0v-tf17), Open Data Commons Attribution License v1.0",
+ "demo_subject": "f14"
+}

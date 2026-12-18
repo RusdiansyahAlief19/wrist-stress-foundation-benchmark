@@ -13,3 +13,11 @@ venv/
 weights/
 results/checkpoints/
 models/*.onnx
+# android
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk

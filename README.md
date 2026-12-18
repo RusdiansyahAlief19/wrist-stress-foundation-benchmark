@@ -22,6 +22,7 @@
 | Sensitivity: windows without overlap | done |
 | Cross-dataset (PhysioNet Wearable Device Dataset), both directions | done |
 | On-device prototype: ONNX export and CPU checks | done |
+| On-device prototype: Android app for the phone measurement ([`android/`](android)) | built |
 | On-device prototype: latency and memory on an Android phone | to do |
 
 ## Results on WESAD
@@ -134,10 +135,42 @@ ONNX Runtime fuses PaPaGei's zero `Pad` + `MaxPool` into a `MaxPool` that pads w
 changes the embeddings (cosine to PyTorch down to 0.84 with default graph optimisation).
 `src/export_onnx.py` pads with `Concat` instead, which gives the PyTorch output.
 
+## Android app
+
+[`android/`](android) is a small app (Kotlin, Jetpack Compose, ONNX Runtime 1.29.0 for Android)
+for the phone measurement the protocol asks for. It has two screens:
+
+- **Benchmark** loads each exported model on the phone and reports the load time, the median and
+  90th-percentile latency per 60 s window (10 warm-up runs, then 100 timed runs, batch 1, one
+  thread), the memory added (PSS before loading against the maximum during the runs) and the peak
+  resident memory of the process. It also checks the phone's outputs against ONNX Runtime on x86:
+  the labels of all 1,603 Wearable Device Dataset windows for the classic models, and the cosine
+  similarity of 30 embeddings for PaPaGei-S. Results are saved or shared as JSON.
+- **Demo** replays subject f14 of the Wearable Device Dataset (54 windows) and classifies each
+  window on the phone with F3 + logistic regression trained on WESAD. Its MCC on that session,
+  0.343, is close to the 0.345 over all 1,603 windows.
+
+Features and pulse segments are computed beforehand by `src/app_assets.py`, so the phone runs the
+models only and its latencies exclude feature extraction, as in the table above. PaPaGei-S is not
+bundled, because its weights come from the PaPaGei authors: copy `papagei_s_window.onnx` and
+`papagei_s_window_int8.onnx` from `src/export_onnx.py` to the phone and pick them in the app.
+
+```bash
+python src/app_assets.py --cache data/processed/physionet_binary_w60_s30.csv \
+  --root data/raw/physionet_wearable --models models
+cd android && ./gradlew assembleRelease     # JDK 17+, Android SDK platform 35
+```
+
+The APK (`android/app/build/outputs/apk/release/app-release.apk`, arm64-v8a) is signed with the
+debug key so that it can be installed directly. The `android` workflow builds the same APK on
+every change under `android/`.
+
 ## Design
 
 - **Data:** WESAD wrist (Empatica E4) signals only; Wearable Device Dataset (PhysioNet) for the
-  cross-dataset test. Public data only; nothing is redistributed here.
+  cross-dataset test. Public data only. No WESAD data and no recordings are redistributed; the
+  Android app's assets hold window features, preprocessed pulse segments and downsampled traces
+  of Wearable Device Dataset windows, under that dataset's attribution licence.
 - **Representations:** position-only control, HRV, EDA/TEMP/ACC, all classic features, frozen
   PaPaGei-S embeddings, and classic + embedding.
 - **Evaluation:** leave-one-subject-out with nested tuning; random window split as a leakage audit;
@@ -210,6 +243,8 @@ it was produced under. Data downloads are verified against `data/checksums.sha25
 | `src/time_pipeline.py` | time per window of feature extraction and PaPaGei preprocessing |
 | `src/drop_subject_check.py` | post-hoc check: cross-dataset results without one subject |
 | `src/make_tables.py` | Markdown tables from a results JSON |
+| `src/app_assets.py` | inputs and x86 reference outputs for the Android app |
+| `android/` | Android app: phone benchmark and demo |
 | `results/` | result JSON, summaries and per-window predictions |
 | `tests/` | tests on synthetic WESAD-format data (`pytest -q`) |
 
@@ -224,5 +259,7 @@ it was produced under. Data downloads are verified against `data/checksums.sha25
   Prado, L. E., Ferrández, J. M., & Bonomini, M. P. (2025). Wearable physiological signals under
   acute stress and exercise conditions. Scientific Data, 12(1). https://doi.org/10.1038/s41597-025-04845-9
 - PaPaGei: Pillai et al., ICLR 2025. Code and weights under the PaPaGei repository's licence.
+- Fonts in the app: Anton and Hanken Grotesk, SIL Open Font License 1.1
+  (`android/app/src/main/assets/licenses/`).
 
 Code in this repository: MIT licence.
