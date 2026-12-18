@@ -69,8 +69,8 @@ Findings:
 2. **Frozen PaPaGei-S embeddings are weaker than classic HRV + EDA features.** In the binary task E1
    is below F3 for every classifier (paired Wilcoxon over subjects, Holm-corrected p ≤ 0.017 for
    LR, SVM and XGBoost; p = 0.12 for random forest). Adding E1 to F3 does not improve on F3.
-3. **Random window splits inflate results**, by up to 0.17 MCC (binary) and 0.36 MCC (three-class)
-   for physiological features. The gap stays for EDA features without window overlap, so it is not
+3. **Random window splits inflate results**, by up to 0.24 MCC (binary) and 0.36 MCC (three-class)
+   for physiological features. The gap stays without window overlap (up to 0.18 MCC for EDA features), so it is not
    only caused by overlapping windows.
 
 Random forest and XGBoost use one seed after the first binary run, and three-class PaPaGei runs
