@@ -15,7 +15,9 @@ touch "$SUMS"
 check() {  # check <file>
   local f="$1"
   if grep -q "  $f\$" "$SUMS"; then
-    grep "  $f\$" "$SUMS" | sha256sum -c - || { echo "ERROR: checksum mismatch for $f"; exit 1; }
+    grep "  $f\$" "$SUMS" | sha256sum -c --quiet - 2>/dev/null || {
+      echo "ERROR: checksum mismatch for $f: size $(stat -c %s "$f") bytes, sha256 $(sha256sum "$f" | cut -c1-16)..., expected $(grep "  $f\$" "$SUMS" | cut -c1-16)..."
+      exit 1; }
   else
     sha256sum "$f" >> "$SUMS"
     echo "recorded checksum of $f in $SUMS (commit this file)"

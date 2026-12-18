@@ -50,7 +50,8 @@ get_wesad() {
       cp "$DRIVE_DIR/WESAD.zip" data/raw/WESAD.zip
     fi
     CURL_OPTS="-sS" bash scripts/download_data.sh wesad && wesad_ok && { echo "WESAD ready"; return 0; }
-    rm -rf data/raw/WESAD.zip data/raw/WESAD  # broken zip (interrupted download): start clean once more
+    # broken zip (interrupted download): start clean once more; after the second try keep it for a look
+    [ "$try" = 1 ] && rm -rf data/raw/WESAD.zip data/raw/WESAD
   done
   return 1
 }
