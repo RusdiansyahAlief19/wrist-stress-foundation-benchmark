@@ -15,6 +15,9 @@ TASKS = {
     "binary": {1: 0, 3: 0, 2: 1},
     # three-class: baseline / stress / amusement
     "three_class": {1: 0, 2: 1, 3: 2},
+    # Wearable Device Dataset (PhysioNet), cross-dataset test: stress vs baseline + rests
+    # (codes 11 baseline, 12 stress, 13 rest; see src/physionet_wearable.py)
+    "physionet_binary": {11: 0, 13: 0, 12: 1},
 }
 
 

@@ -1,7 +1,7 @@
 numpy>=2.0
 pandas>=2.0
 scipy>=1.10
-scikit-learn>=1.3
+scikit-learn==1.6.1   # results depend on the version (solvers, CV tie-breaks); 1.6.1 reproduces them exactly
 xgboost>=2.0
 neurokit2>=0.2.10
 cvxopt>=1.3

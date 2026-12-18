@@ -65,13 +65,16 @@ run_exp exp1_binary_w60_s30 --task binary
 run_exp exp1_three_class_w60_s30 --task three_class
 
 # 2. PaPaGei-S embeddings (model and weights are needed only while an embedding file is missing)
-if [ ! -f "$PROC/emb_papagei_binary_w60_s30_v2.csv" ] || [ ! -f "$PROC/emb_papagei_three_class_w60_s30_v2.csv" ]; then
+setup_papagei() {
   if [ ! -d "$PAPAGEI_DIR" ]; then
     git clone -q --depth 1 https://github.com/nokia-bell-labs/papagei-foundation-model "$PAPAGEI_DIR"
   fi
   [ -f weights/papagei_s.pt ] || cp "$DRIVE_DIR/papagei_s.pt" weights/papagei_s.pt 2>/dev/null || true
   bash scripts/download_data.sh papagei && cp data/checksums.sha256 "$DRIVE_DIR/checksums.sha256"
   [ -f "$DRIVE_DIR/papagei_s.pt" ] || cp weights/papagei_s.pt "$DRIVE_DIR/papagei_s.pt"
+}
+if [ ! -f "$PROC/emb_papagei_binary_w60_s30_v2.csv" ] || [ ! -f "$PROC/emb_papagei_three_class_w60_s30_v2.csv" ]; then
+  setup_papagei
 fi
 # Deviation 2 (PROTOCOL.md): on 512-d embeddings, random forest and XGBoost take 1 to 2 hours per run
 # (nested tuning x 15 folds), so for the secondary three-class task only LR and SVM are run.
@@ -89,6 +92,23 @@ done
 
 # 3. sensitivity: no window overlap
 run_exp exp1_binary_w60_s60 --task binary --step 60
+
+# 4. cross-dataset: WESAD <-> Wearable Device Dataset (PhysioNet), PROTOCOL.md Deviation 3
+if [ -f "$RES/exp2_cross_dataset.json" ]; then
+  step "skip exp2_cross_dataset (done)"
+else
+  step "run exp2_cross_dataset"
+  PN=data/raw/physionet_wearable
+  EMB_PN="$PROC/emb_papagei_physionet_w60_s30.csv"
+  { bash scripts/download_data.sh physionet \
+    && python src/cross_dataset.py --physionet-root "$PN" --cache-dir "$PROC" --features-only \
+    && { [ -f "$EMB_PN" ] || { setup_papagei && python src/embed_papagei.py --dataset physionet --root "$PN" \
+           --papagei-dir "$PAPAGEI_DIR" --weights weights/papagei_s.pt \
+           --windows "$PROC/physionet_binary_w60_s30.csv" --out "$EMB_PN.tmp" && mv "$EMB_PN.tmp" "$EMB_PN"; }; } \
+    && python src/cross_dataset.py --physionet-root "$PN" --cache-dir "$PROC" --out-dir "$RES" \
+         --embedding-wesad "E1_papagei=$PROC/emb_papagei_binary_w60_s30_v2.csv" \
+         --embedding-physionet "E1_papagei=$EMB_PN"; } || fail exp2_cross_dataset
+fi
 
 if [ "${#FAILED[@]}" -gt 0 ]; then
   step "FINISHED WITH ERRORS: ${FAILED[*]} (the error message is above the FAILED line)"

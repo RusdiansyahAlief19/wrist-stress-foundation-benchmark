@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Download the public data used in this project into data/raw/ (never committed to the repo).
 #   bash scripts/download_data.sh wesad        # WESAD, ~2.5 GB zip (Schmidt et al. 2018)
-#   bash scripts/download_data.sh physionet    # Wearable Device Dataset v1.0.1 (ODC-By 1.0)
+#   bash scripts/download_data.sh physionet    # Wearable Device Dataset v1.0.1, STRESS sessions (ODC-By 1.0)
 #   bash scripts/download_data.sh papagei      # PaPaGei-S weights (Zenodo record 13983110, BSD-3-Clause-Clear code)
 #
 # Checksums: the first download records SHA-256 hashes in data/checksums.sha256; commit that file.
@@ -32,10 +32,18 @@ case "${1:-}" in
     [ -d data/raw/WESAD ] || unzip -q data/raw/WESAD.zip -d data/raw/
     ;;
   physionet)
-    wget -q -r -N -c -np -nH --cut-dirs=3 -P data/raw/physionet_wearable \
-      https://physionet.org/files/wearable-device-dataset/1.0.1/
-    ( cd data/raw/physionet_wearable && [ -f SHA256SUMS.txt ] && sha256sum -c --quiet SHA256SUMS.txt ) \
-      && echo "PhysioNet SHA256SUMS ok"
+    # STRESS sessions + documentation of the Wearable Device Dataset v1.0.1, from PhysioNet's open
+    # mirror on AWS (s3://physionet-open), checked against the dataset's own SHA256SUMS.txt
+    base=https://physionet-open.s3.amazonaws.com/wearable-device-dataset/1.0.1
+    d=data/raw/physionet_wearable
+    mkdir -p "$d"
+    [ -f "$d/SHA256SUMS.txt" ] || curl -fsSL -o "$d/SHA256SUMS.txt" "$base/SHA256SUMS.txt"
+    check "$d/SHA256SUMS.txt"
+    awk '{print $1"  "$2}' "$d/SHA256SUMS.txt" | grep -v -e '/AEROBIC/' -e '/ANAEROBIC/' > "$d/.stress_sums"
+    awk '{print $2}' "$d/.stress_sums" | while read -r f; do
+      [ -f "$d/$f" ] || { mkdir -p "$d/$(dirname "$f")"; curl -fsSL -o "$d/$f" "$base/$f"; }
+    done
+    ( cd "$d" && sha256sum -c --quiet .stress_sums ) && echo "PhysioNet STRESS files: SHA-256 ok"
     ;;
   papagei)
     [ -f weights/papagei_s.pt ] || curl -fL -o weights/papagei_s.pt \

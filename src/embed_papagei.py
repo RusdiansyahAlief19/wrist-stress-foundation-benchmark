@@ -16,6 +16,7 @@ Usage (Colab, GPU):
   python src/embed_papagei.py --papagei-dir papagei --weights weights/papagei_s.pt \
       --windows data/processed/wesad_binary_w60_s30.csv --wesad-root data/raw/WESAD \
       --out data/processed/emb_papagei_binary_w60_s30.csv
+  # Wearable Device Dataset (PhysioNet): --dataset physionet --root data/raw/physionet_wearable
 """
 from __future__ import annotations
 
@@ -31,7 +32,8 @@ import pandas as pd
 from scipy import signal as sps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wesad import load_subject  # noqa: E402
+import physionet_wearable  # noqa: E402
+import wesad  # noqa: E402
 from windows import slice_signal  # noqa: E402
 
 FS_TARGET = 125
@@ -80,7 +82,9 @@ def main():
     ap.add_argument("--papagei-dir", required=True)
     ap.add_argument("--weights", help="papagei_s.pt; omit only for shape tests (random weights)")
     ap.add_argument("--windows", required=True, help="feature cache CSV from run_experiments.py")
-    ap.add_argument("--wesad-root", required=True)
+    ap.add_argument("--dataset", choices=["wesad", "physionet"], default="wesad")
+    ap.add_argument("--root", help="dataset folder (same as --wesad-root for WESAD)")
+    ap.add_argument("--wesad-root", help="kept for older commands; same as --root")
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch", type=int, default=256)
     args = ap.parse_args()
@@ -88,11 +92,15 @@ def main():
     import torch
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = load_model(args.papagei_dir, args.weights, device)
+    root = args.root or args.wesad_root
+    if not root:
+        ap.error("--root is required")
     win = pd.read_csv(args.windows, usecols=["subject", "t_start", "t_end"])
     rows = []
     t0 = time.time()
     for subject, g in win.groupby("subject", sort=False):
-        rec = load_subject(args.wesad_root, int(subject[1:]))
+        rec = (wesad.load_subject(root, int(subject[1:])) if args.dataset == "wesad"
+               else physionet_wearable.load_subject(root, subject))
         fs = rec.rates["BVP"]
         segs = [window_segments(slice_signal(rec, "BVP", r.t_start, r.t_end), fs)
                 for r in g.itertuples()]
