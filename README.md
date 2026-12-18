@@ -163,7 +163,7 @@ as ONNX Runtime on x86 for all 1,603 windows.
 | PaPaGei-S encoder, int8 | 25.9 ms (26.1) | 8.0 MB | 204 ms |
 
 PaPaGei-S float32 matched the x86 embeddings (cosine 1.0). The int8 model differed from the float32
-one as on x86 (cosine min 0.828, mean 0.962) and matched the x86 int8 model (cosine min 0.9999).
+one as on x86 (cosine min 0.828, mean 0.962) and matched the x86 int8 model (cosine min 0.9998).
 
 Features and pulse segments are computed beforehand by `src/app_assets.py`, so the phone runs the
 models only and its latencies exclude feature extraction, as in the table above. PaPaGei-S is not
