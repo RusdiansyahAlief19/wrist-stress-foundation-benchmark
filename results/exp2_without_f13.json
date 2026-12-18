@@ -1,0 +1,295 @@
+{
+  "subject_left_out": "f13",
+  "rows": [
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "C_E1_papagei+F3",
+      "model": "LogisticRegression",
+      "MCC_all": 0.2743383812616529,
+      "MCC_without_f13": 0.2765611728319294,
+      "difference": 0.0022227915702764944
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "C_E1_papagei+F3",
+      "model": "RandomForest",
+      "MCC_all": 0.19958629650271903,
+      "MCC_without_f13": 0.20137338407724195,
+      "difference": 0.001787087574522922
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "C_E1_papagei+F3",
+      "model": "SVM",
+      "MCC_all": 0.294430681836709,
+      "MCC_without_f13": 0.30125516678914327,
+      "difference": 0.006824484952434262
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "C_E1_papagei+F3",
+      "model": "XGBoost",
+      "MCC_all": 0.25164987036034137,
+      "MCC_without_f13": 0.2597110859484646,
+      "difference": 0.008061215588123227
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "E1_papagei",
+      "model": "LogisticRegression",
+      "MCC_all": 0.08855270717897226,
+      "MCC_without_f13": 0.08752665827080815,
+      "difference": -0.001026048908164115
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "E1_papagei",
+      "model": "RandomForest",
+      "MCC_all": 0.09792894134874008,
+      "MCC_without_f13": 0.10469120066536917,
+      "difference": 0.006762259316629091
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "E1_papagei",
+      "model": "SVM",
+      "MCC_all": 0.0735300010945634,
+      "MCC_without_f13": 0.08239265530703731,
+      "difference": 0.008862654212473911
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "E1_papagei",
+      "model": "XGBoost",
+      "MCC_all": 0.09239417118588232,
+      "MCC_without_f13": 0.10302881851357776,
+      "difference": 0.010634647327695437
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F1_hrv",
+      "model": "LogisticRegression",
+      "MCC_all": 0.22569456453000866,
+      "MCC_without_f13": 0.23345161273988438,
+      "difference": 0.0077570482098757165
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F1_hrv",
+      "model": "RandomForest",
+      "MCC_all": 0.07440077741055762,
+      "MCC_without_f13": 0.0820446653210038,
+      "difference": 0.007643887910446179
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F1_hrv",
+      "model": "SVM",
+      "MCC_all": 0.1754162725424246,
+      "MCC_without_f13": 0.1944099914342795,
+      "difference": 0.018993718891854916
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F1_hrv",
+      "model": "XGBoost",
+      "MCC_all": 0.10268561494507202,
+      "MCC_without_f13": 0.11687444400508422,
+      "difference": 0.014188829060012204
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F2_eda_temp_acc",
+      "model": "LogisticRegression",
+      "MCC_all": 0.2569169277480784,
+      "MCC_without_f13": 0.25854820461289557,
+      "difference": 0.0016312768648171772
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F2_eda_temp_acc",
+      "model": "RandomForest",
+      "MCC_all": 0.26446768903617407,
+      "MCC_without_f13": 0.2760047581303429,
+      "difference": 0.01153706909416885
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F2_eda_temp_acc",
+      "model": "SVM",
+      "MCC_all": 0.25498046152393633,
+      "MCC_without_f13": 0.2527627816320812,
+      "difference": -0.0022176798918551177
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F2_eda_temp_acc",
+      "model": "XGBoost",
+      "MCC_all": 0.17839854423876036,
+      "MCC_without_f13": 0.1881942633262632,
+      "difference": 0.009795719087502847
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F3_classic_all",
+      "model": "LogisticRegression",
+      "MCC_all": 0.344616516934697,
+      "MCC_without_f13": 0.35010455550577513,
+      "difference": 0.005488038571078102
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F3_classic_all",
+      "model": "RandomForest",
+      "MCC_all": 0.3341132373709358,
+      "MCC_without_f13": 0.3389802620544505,
+      "difference": 0.004867024683514687
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F3_classic_all",
+      "model": "SVM",
+      "MCC_all": 0.26908311406645885,
+      "MCC_without_f13": 0.2732317770857205,
+      "difference": 0.004148663019261645
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "F3_classic_all",
+      "model": "XGBoost",
+      "MCC_all": 0.31449795232557765,
+      "MCC_without_f13": 0.32798563653911167,
+      "difference": 0.013487684213534024
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "P0_position",
+      "model": "LogisticRegression",
+      "MCC_all": -0.32495720442949716,
+      "MCC_without_f13": -0.31199763001498104,
+      "difference": 0.012959574414516117
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "P0_position",
+      "model": "RandomForest",
+      "MCC_all": -0.11109161797152146,
+      "MCC_without_f13": -0.10219318135261155,
+      "difference": 0.008898436618909919
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "P0_position",
+      "model": "SVM",
+      "MCC_all": -0.23999881949166774,
+      "MCC_without_f13": -0.23076048881565953,
+      "difference": 0.00923833067600821
+    },
+    {
+      "scheme": "wesad_to_physionet",
+      "feature_set": "P0_position",
+      "model": "XGBoost",
+      "MCC_all": -0.21535196102324242,
+      "MCC_without_f13": -0.19940594221409658,
+      "difference": 0.01594601880914584
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "C_E1_papagei+F3",
+      "model": "LogisticRegression",
+      "MCC_all": 0.2975571740763454,
+      "MCC_without_f13": 0.30966222352564216,
+      "difference": 0.012105049449296745
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "C_E1_papagei+F3",
+      "model": "SVM",
+      "MCC_all": 0.2995566800382015,
+      "MCC_without_f13": 0.30205344634494113,
+      "difference": 0.0024967663067396173
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "E1_papagei",
+      "model": "LogisticRegression",
+      "MCC_all": 0.1318156724745778,
+      "MCC_without_f13": 0.140001489302083,
+      "difference": 0.008185816827505216
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "E1_papagei",
+      "model": "SVM",
+      "MCC_all": 0.16228207646356194,
+      "MCC_without_f13": 0.15888338259019807,
+      "difference": -0.0033986938733638616
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "F1_hrv",
+      "model": "LogisticRegression",
+      "MCC_all": 0.2045961956056727,
+      "MCC_without_f13": 0.2076284668987987,
+      "difference": 0.0030322712931260265
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "F1_hrv",
+      "model": "SVM",
+      "MCC_all": 0.1955403185652358,
+      "MCC_without_f13": 0.1988403875464707,
+      "difference": 0.003300068981234916
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "F2_eda_temp_acc",
+      "model": "LogisticRegression",
+      "MCC_all": 0.27555228898365836,
+      "MCC_without_f13": 0.2691042765647932,
+      "difference": -0.006448012418865168
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "F2_eda_temp_acc",
+      "model": "SVM",
+      "MCC_all": 0.2942017473380883,
+      "MCC_without_f13": 0.29549879678059493,
+      "difference": 0.001297049442506637
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "F3_classic_all",
+      "model": "LogisticRegression",
+      "MCC_all": 0.323249710570804,
+      "MCC_without_f13": 0.32272333816552257,
+      "difference": -0.0005263724052814167
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "F3_classic_all",
+      "model": "SVM",
+      "MCC_all": 0.32900320224890617,
+      "MCC_without_f13": 0.33189238189094494,
+      "difference": 0.002889179642038775
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "P0_position",
+      "model": "LogisticRegression",
+      "MCC_all": 0.29476522928125604,
+      "MCC_without_f13": 0.2840638776475502,
+      "difference": -0.010701351633705836
+    },
+    {
+      "scheme": "physionet_loso",
+      "feature_set": "P0_position",
+      "model": "SVM",
+      "MCC_all": 0.44619467661848783,
+      "MCC_without_f13": 0.43777155723693806,
+      "difference": -0.00842311938154977
+    }
+  ],
+  "max_abs_difference": 0.018993718891854916,
+  "note": "test windows of the subject removed after prediction; models not refitted"
+}

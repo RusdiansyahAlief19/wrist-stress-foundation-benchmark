@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 (evening)
+- `src/time_pipeline.py`: feature extraction and PaPaGei preprocessing time per window
+  (`results/exp3_pipeline_timing.json`).
+- `src/drop_subject_check.py`: post-hoc check without subject f13, whose EDA often drops to near
+  zero (`results/exp2_without_f13.json`; largest change in MCC 0.019).
+- README: WESAD terms of use and full citation.
+
 ## 2026-12-18 (later)
 - Cross-dataset test finished (WESAD <-> Wearable Device Dataset, both directions, plus LOSO inside
   the Wearable Device Dataset): `results/exp2_cross_dataset*`. README shows the tables.

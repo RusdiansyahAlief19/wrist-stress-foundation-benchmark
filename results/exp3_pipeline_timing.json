@@ -1,0 +1,37 @@
+{
+  "hrv_F1": {
+    "median_ms": 6.830833499996913,
+    "p90_ms": 9.330155000006359,
+    "max_ms": 13.424678000006907
+  },
+  "eda_cvxeda": {
+    "median_ms": 6.494008499998927,
+    "p90_ms": 8.115186000001986,
+    "max_ms": 11.30007099999375
+  },
+  "temp_acc": {
+    "median_ms": 0.18058500000250888,
+    "p90_ms": 0.23024359999794797,
+    "max_ms": 0.4478119999902219
+  },
+  "papagei_preprocessing": {
+    "median_ms": 0.9177129999997646,
+    "p90_ms": 1.0033995000014784,
+    "max_ms": 1.8673090000049797
+  },
+  "classic_total_F3": {
+    "median_ms": 13.779671999991194,
+    "p90_ms": 16.80958440000211,
+    "max_ms": 21.99844300000109
+  },
+  "meta": {
+    "n_windows": 100,
+    "dataset": "Wearable Device Dataset (PhysioNet v1.0.1)",
+    "machine": "x86_64",
+    "threads": 1,
+    "python": "3.13.18",
+    "neurokit2": "0.3.0",
+    "note": "Python on a desktop CPU, not a phone; excludes reading the files",
+    "finished": "2026-12-18 09:27:22"
+  }
+}

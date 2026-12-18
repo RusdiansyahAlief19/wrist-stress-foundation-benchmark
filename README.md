@@ -108,6 +108,10 @@ Findings:
 4. Inside the Wearable Device Dataset, window position again beats every physiological
    representation with SVM (0.446 vs 0.329 for F3; Wilcoxon over subjects, p = 0.64 vs F3).
 
+Subject f13 stays in, as the protocol fixes, although its EDA often drops to near zero (poor
+electrode contact). Leaving its test windows out changes every MCC above by at most 0.019
+(`exp2_without_f13.json`, post-hoc check).
+
 ## Export for the phone (ONNX)
 
 `exp3_onnx_export.json`, `exp3_int8_physionet_loso.json`. Latency: median per 60 s window,
@@ -120,6 +124,11 @@ measured). Feature extraction and BVP preprocessing are not included.
 | F3 + SVM | 60 kB | 0.009 ms | LOSO MCC 0.862, same as scikit-learn (0 windows changed) |
 | PaPaGei-S encoder, float32 | 20.3 MB | 13.4 ms | cosine to PyTorch ≥ 0.9999998 |
 | PaPaGei-S encoder, int8 (static QDQ) | 5.4 MB | 5.1 ms | cosine to float32 median 0.986 (min 0.83, 1,603 windows); LOSO MCC on the Wearable Device Dataset 0.108 vs 0.132 (LR) and 0.129 vs 0.162 (SVM), McNemar p ≥ 0.27 |
+
+Before the model (`exp3_pipeline_timing.json`, Python, one thread, same CPU, 100 windows): the
+F3 features take 13.8 ms per window (HRV 6.8 ms, EDA with cvxEDA 6.5 ms, temperature and ACC
+0.2 ms) and PaPaGei preprocessing 0.9 ms. So in the classic pipeline the feature extraction, not
+the classifier, takes almost all of the time.
 
 ONNX Runtime fuses PaPaGei's zero `Pad` + `MaxPool` into a `MaxPool` that pads with -inf, which
 changes the embeddings (cosine to PyTorch down to 0.84 with default graph optimisation).
@@ -198,6 +207,8 @@ it was produced under. Data downloads are verified against `data/checksums.sha25
 | `src/run_experiments.py` | LOSO, leakage audit, statistics; resumes from per-run checkpoints |
 | `src/cross_dataset.py` | cross-dataset test in both directions and LOSO inside the Wearable Device Dataset |
 | `src/export_onnx.py`, `src/quant_check.py` | ONNX export, size and latency; effect of int8 on the stress results |
+| `src/time_pipeline.py` | time per window of feature extraction and PaPaGei preprocessing |
+| `src/drop_subject_check.py` | post-hoc check: cross-dataset results without one subject |
 | `src/make_tables.py` | Markdown tables from a results JSON |
 | `results/` | result JSON, summaries and per-window predictions |
 | `tests/` | tests on synthetic WESAD-format data (`pytest -q`) |
@@ -205,7 +216,9 @@ it was produced under. Data downloads are verified against `data/checksums.sha25
 ## Data and licences
 
 - WESAD: Schmidt, P., Reiss, A., Duerichen, R., Marberger, C., & Van Laerhoven, K. (2018).
-  Introducing WESAD, a multimodal dataset for wearable stress and affect detection. ICMI 2018.
+  Introducing WESAD, a multimodal dataset for wearable stress and affect detection. ICMI 2018,
+  400-408. https://doi.org/10.1145/3242969.3242985 . Scientific, non-commercial use only, with
+  credit to the dataset owners (terms on the dataset page).
 - Wearable Device Dataset from Induced Stress and Structured Exercise Sessions, PhysioNet v1.0.1,
   ODC Attribution License v1.0. https://doi.org/10.13026/he0v-tf17 . Article: Hongn, A., Bosch, F.,
   Prado, L. E., Ferrández, J. M., & Bonomini, M. P. (2025). Wearable physiological signals under
