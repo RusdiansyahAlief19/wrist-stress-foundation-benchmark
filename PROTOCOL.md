@@ -145,3 +145,12 @@ Task definitions, labels, window length and step, folds, primary metric, statist
      95 % CI by bootstrap over test subjects. McNemar and DeLong for E1 vs F3, C_E1+F3 vs F3 and
      F3 vs P0, per classifier and direction, Holm-corrected over these three comparisons.
      PhysioNet LOSO: paired Wilcoxon with Holm, as for WESAD.
+4. **2026-12-18: mobile prototype, quantisation check.** Written after the ONNX export. The classic
+   models (F3 with logistic regression or SVM) are exported in float32 only: they are 1.8 kB and
+   60 kB, and their ONNX LOSO MCC equals the scikit-learn one. int8 is applied to the PaPaGei-S
+   encoder (ONNX Runtime static QDQ, per-channel weights), calibrated on 30 unlabelled windows of
+   the Wearable Device Dataset drawn with seed 0. "LOSO MCC after quantisation" is measured with
+   E1 on the Wearable Device Dataset (35 folds, logistic regression and SVM, McNemar against
+   float32), not on WESAD, because the WESAD raw signals were not in the environment that ran the
+   export. Latency is first measured on an x86 CPU with one thread; the phone measurement is
+   still to be done.

@@ -1,0 +1,123 @@
+{
+  "classic": {
+    "feature_set": "F3_classic_all",
+    "n_features": 50,
+    "feature_names": [
+      "HR_mean",
+      "NN_mean",
+      "NN_median",
+      "SDNN",
+      "RMSSD",
+      "SDSD",
+      "pNN50",
+      "pNN20",
+      "NN_iqr",
+      "NN_mad",
+      "CVNN",
+      "CVSD",
+      "NN_min",
+      "NN_max",
+      "SD1",
+      "SD2",
+      "SD1_SD2",
+      "HF_power",
+      "HF_log",
+      "n_beats",
+      "eda_mean",
+      "eda_std",
+      "eda_min",
+      "eda_max",
+      "eda_range",
+      "eda_slope",
+      "tonic_mean",
+      "tonic_std",
+      "tonic_slope",
+      "phasic_mean",
+      "phasic_std",
+      "phasic_max",
+      "scr_count",
+      "scr_amp_mean",
+      "scr_amp_sum",
+      "temp_mean",
+      "temp_std",
+      "temp_min",
+      "temp_max",
+      "temp_slope",
+      "acc_x_mean",
+      "acc_x_std",
+      "acc_y_mean",
+      "acc_y_std",
+      "acc_z_mean",
+      "acc_z_std",
+      "acc_mag_mean",
+      "acc_mag_std",
+      "acc_mag_max",
+      "acc_mag_energy"
+    ],
+    "LogisticRegression": {
+      "file": "stress_F3_LogisticRegression.onnx",
+      "bytes": 1807,
+      "best_params": {
+        "clf__C": 0.1
+      },
+      "agreement_with_sklearn_all_windows": 1.0,
+      "loso_mcc_onnx_float32": 0.8371154230318986,
+      "loso_mcc_sklearn_float64": 0.8371154230318986,
+      "loso_windows_changed_by_onnx": 0,
+      "latency_ms_median": 0.004172999979346059,
+      "latency_ms_p90": 0.004378100084068137
+    },
+    "SVM": {
+      "file": "stress_F3_SVM.onnx",
+      "bytes": 60054,
+      "best_params": {
+        "clf__C": 1,
+        "clf__gamma": 0.01
+      },
+      "agreement_with_sklearn_all_windows": 1.0,
+      "loso_mcc_onnx_float32": 0.8615384551350578,
+      "loso_mcc_sklearn_float64": 0.8615384551350578,
+      "loso_windows_changed_by_onnx": 0,
+      "latency_ms_median": 0.008898500027498812,
+      "latency_ms_p90": 0.009085400279218447
+    }
+  },
+  "papagei": {
+    "input": "6 x 1 x 1250 (six 10 s segments at 125 Hz)",
+    "output": "512-d embedding",
+    "int8_calibration": {
+      "source": "PhysioNet windows, seed 0",
+      "n_calibration": 30,
+      "n_test": 30
+    },
+    "plain_export_with_ort_optimisations": {
+      "cosine_to_torch_min": 0.8448305726051331,
+      "cosine_to_torch_mean": 0.9483850598335266
+    },
+    "float32": {
+      "file": "papagei_s_window.onnx",
+      "bytes": 20332732,
+      "cosine_to_torch_min": 0.9999998211860657,
+      "cosine_to_torch_mean": 1.0,
+      "latency_ms_median": 13.3752675001233,
+      "latency_ms_p90": 13.44175390026976
+    },
+    "int8_static_qdq": {
+      "file": "papagei_s_window_int8.onnx",
+      "bytes": 5411292,
+      "cosine_to_torch_min": 0.8277674913406372,
+      "cosine_to_torch_mean": 0.9624223709106445,
+      "latency_ms_median": 5.085900000040056,
+      "latency_ms_p90": 5.162324000230001
+    }
+  },
+  "meta": {
+    "machine": "x86_64",
+    "python": "3.13.18",
+    "onnxruntime": "1.29.0",
+    "skl2onnx": "1.21.0",
+    "threads": 1,
+    "note": "CPU of the machine that ran this script, not a phone",
+    "finished": "2026-12-18 06:31:42"
+  }
+}

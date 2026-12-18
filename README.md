@@ -20,8 +20,9 @@
 | WESAD binary and three-class, classic features + position control | done |
 | PaPaGei-S embeddings (E1) and E1 + classic features | done |
 | Sensitivity: windows without overlap | done |
-| Cross-dataset (PhysioNet Wearable Device Dataset) | planned |
-| On-device prototype (ONNX, Android) | planned |
+| Cross-dataset (PhysioNet Wearable Device Dataset), both directions | done |
+| On-device prototype: ONNX export and CPU checks | done |
+| On-device prototype: latency and memory on an Android phone | to do |
 
 ## Results on WESAD
 
@@ -76,6 +77,54 @@ Findings:
 Random forest and XGBoost use one seed after the first binary run, and three-class PaPaGei runs
 use LR and SVM only (deviations 1 and 2 in `PROTOCOL.md`).
 
+## Cross-dataset: WESAD and the Wearable Device Dataset
+
+Trained on all of one dataset, tested on all of the other, nothing fitted on the test dataset
+(`exp2_cross_dataset.json`). Wearable Device Dataset (PhysioNet v1.0.1): STRESS sessions,
+35 subjects, 1,603 windows (231 stress); phase labels fixed in `PROTOCOL.md` (Deviation 3)
+before any run on it. MCC:
+
+| Representation | WESAD → WDD: LR | SVM | RF | XGBoost | WDD → WESAD: LR | SVM | RF | XGBoost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P0 window position only | -0.325 | -0.240 | -0.111 | -0.215 | -0.757 | -0.163 | -0.356 | -0.183 |
+| F1 HRV from BVP | 0.226 | 0.175 | 0.074 | 0.103 | 0.609 | 0.602 | 0.123 | 0.232 |
+| F2 EDA + temperature + ACC | 0.257 | 0.255 | 0.264 | 0.178 | 0.471 | 0.444 | 0.277 | 0.347 |
+| F3 all classic features | 0.345 | 0.269 | 0.334 | 0.314 | 0.670 | 0.722 | 0.341 | 0.343 |
+| E1 PaPaGei-S embedding | 0.089 | 0.074 | 0.098 | 0.092 | 0.042 | 0.067 | 0.067 | 0.091 |
+| E1 PaPaGei-S + F3 | 0.274 | 0.294 | 0.200 | 0.252 | 0.247 | 0.038 | 0.146 | 0.181 |
+
+Reference, LOSO inside the Wearable Device Dataset (35 folds): P0 0.295 / 0.446 (LR / SVM),
+F3 0.323 / 0.329, F2 0.276 / 0.294, F1 0.205 / 0.196, E1 + F3 0.298 / 0.300, E1 0.132 / 0.162.
+
+Findings:
+
+1. **The position shortcut does not transfer.** P0 is below chance in both directions (AUC 0.11 to
+   0.43): the phase order learned from one protocol predicts the opposite label in the other. F3 beats P0 for every
+   classifier and direction (McNemar and DeLong, Holm-corrected p < 1e-24).
+2. **PaPaGei-S embeddings drop to near chance** (MCC 0.04 to 0.10); their AUC is below F3 for every
+   classifier and direction (DeLong, Holm-corrected p ≤ 4.1e-11). Adding them to F3 does not help.
+3. **Classic features keep the most signal.** Trained on WESAD, F3 + LR reaches 0.345 on the
+   Wearable Device Dataset, about the same as LOSO inside it (0.323).
+4. Inside the Wearable Device Dataset, window position again beats every physiological
+   representation with SVM (0.446 vs 0.329 for F3; Wilcoxon over subjects, p = 0.64 vs F3).
+
+## Export for the phone (ONNX)
+
+`exp3_onnx_export.json`, `exp3_int8_physionet_loso.json`. Latency: median per 60 s window,
+batch 1, one thread, ONNX Runtime on an x86 CPU (not a phone; phone numbers are still to be
+measured). Feature extraction and BVP preprocessing are not included.
+
+| Model | File size | Latency | Check against the original |
+| --- | --- | --- | --- |
+| F3 + logistic regression | 1.8 kB | 0.004 ms | LOSO MCC 0.837, same as scikit-learn (0 of 1,042 windows changed) |
+| F3 + SVM | 60 kB | 0.009 ms | LOSO MCC 0.862, same as scikit-learn (0 windows changed) |
+| PaPaGei-S encoder, float32 | 20.3 MB | 13.4 ms | cosine to PyTorch ≥ 0.9999998 |
+| PaPaGei-S encoder, int8 (static QDQ) | 5.4 MB | 5.1 ms | cosine to float32 median 0.986 (min 0.83, 1,603 windows); LOSO MCC on the Wearable Device Dataset 0.108 vs 0.132 (LR) and 0.129 vs 0.162 (SVM), McNemar p ≥ 0.27 |
+
+ONNX Runtime fuses PaPaGei's zero `Pad` + `MaxPool` into a `MaxPool` that pads with -inf, which
+changes the embeddings (cosine to PyTorch down to 0.84 with default graph optimisation).
+`src/export_onnx.py` pads with `Concat` instead, which gives the PyTorch output.
+
 ## Design
 
 - **Data:** WESAD wrist (Empatica E4) signals only; Wearable Device Dataset (PhysioNet) for the
@@ -110,6 +159,28 @@ python src/run_experiments.py --task binary \
   --embedding E1_papagei=data/processed/emb_papagei_binary_w60_s30.csv --tag _papagei
 ```
 
+Cross-dataset test and export (CPU is enough; WESAD binary features and embeddings must exist):
+
+```bash
+bash scripts/download_data.sh physionet
+python src/cross_dataset.py --features-only        # PhysioNet window table and features
+python src/embed_papagei.py --papagei-dir papagei --weights weights/papagei_s.pt \
+  --windows data/processed/physionet_binary_w60_s30.csv --dataset physionet \
+  --root data/raw/physionet_wearable --out data/processed/emb_papagei_physionet_w60_s30.csv
+python src/cross_dataset.py \
+  --embedding-wesad E1_papagei=data/processed/emb_papagei_binary_w60_s30.csv \
+  --embedding-physionet E1_papagei=data/processed/emb_papagei_physionet_w60_s30.csv
+python src/export_onnx.py --wesad-cache data/processed/wesad_binary_w60_s30.csv \
+  --papagei-dir papagei --weights weights/papagei_s.pt \
+  --calibration-cache data/processed/physionet_binary_w60_s30.csv
+python src/embed_papagei.py --onnx models/papagei_s_window_int8.onnx \
+  --windows data/processed/physionet_binary_w60_s30.csv --dataset physionet \
+  --root data/raw/physionet_wearable --out data/processed/emb_papagei_physionet_w60_s30_int8.csv
+python src/quant_check.py --cache data/processed/physionet_binary_w60_s30.csv \
+  --emb-float data/processed/emb_papagei_physionet_w60_s30.csv \
+  --emb-int8 data/processed/emb_papagei_physionet_w60_s30_int8.csv
+```
+
 Results go to `results/` as JSON, CSV summaries and per-window predictions. All numbers reported
 in the paper are copied from these files. Each result file records the SHA-256 of `PROTOCOL.md`
 it was produced under. Data downloads are verified against `data/checksums.sha256`.
@@ -119,11 +190,14 @@ it was produced under. Data downloads are verified against `data/checksums.sha25
 | Path | Content |
 | --- | --- |
 | `src/wesad.py` | reads wrist signals and labels from WESAD pickles |
+| `src/physionet_wearable.py` | reads the Wearable Device Dataset (STRESS sessions) and its phase labels |
 | `src/windows.py` | 60 s windows inside one condition |
 | `src/features.py` | HRV, EDA, TEMP, ACC and position-only features |
 | `src/embed_papagei.py` | frozen PaPaGei-S embeddings per window |
 | `src/models.py`, `src/evaluation.py`, `src/stats_tests.py` | classifiers, metrics, statistical tests |
 | `src/run_experiments.py` | LOSO, leakage audit, statistics; resumes from per-run checkpoints |
+| `src/cross_dataset.py` | cross-dataset test in both directions and LOSO inside the Wearable Device Dataset |
+| `src/export_onnx.py`, `src/quant_check.py` | ONNX export, size and latency; effect of int8 on the stress results |
 | `src/make_tables.py` | Markdown tables from a results JSON |
 | `results/` | result JSON, summaries and per-window predictions |
 | `tests/` | tests on synthetic WESAD-format data (`pytest -q`) |
@@ -133,7 +207,9 @@ it was produced under. Data downloads are verified against `data/checksums.sha25
 - WESAD: Schmidt, P., Reiss, A., Duerichen, R., Marberger, C., & Van Laerhoven, K. (2018).
   Introducing WESAD, a multimodal dataset for wearable stress and affect detection. ICMI 2018.
 - Wearable Device Dataset from Induced Stress and Structured Exercise Sessions, PhysioNet v1.0.1,
-  ODC Attribution License v1.0. https://doi.org/10.13026/he0v-tf17
+  ODC Attribution License v1.0. https://doi.org/10.13026/he0v-tf17 . Article: Hongn, A., Bosch, F.,
+  Prado, L. E., Ferrández, J. M., & Bonomini, M. P. (2025). Wearable physiological signals under
+  acute stress and exercise conditions. Scientific Data, 12(1). https://doi.org/10.1038/s41597-025-04845-9
 - PaPaGei: Pillai et al., ICLR 2025. Code and weights under the PaPaGei repository's licence.
 
 Code in this repository: MIT licence.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-18 (later)
+- Cross-dataset test finished (WESAD <-> Wearable Device Dataset, both directions, plus LOSO inside
+  the Wearable Device Dataset): `results/exp2_cross_dataset*`. README shows the tables.
+- ONNX export of the classic models and of the PaPaGei-S encoder (float32 and int8):
+  `results/exp3_onnx_export.json`. The export pads with `Concat` instead of `F.pad`, because ONNX
+  Runtime folds `Pad` + `MaxPool` into a `MaxPool` with -inf padding, which changed the embeddings.
+- `src/quant_check.py`: effect of int8 on LOSO MCC (`results/exp3_int8_physionet_loso.json`).
+- `embed_papagei.py --onnx` computes embeddings with an exported encoder.
+- int8 calibration windows are drawn from the PhysioNet window table (`--calibration-cache`),
+  so the calibration set can be rebuilt.
+- Deviation 4 in `PROTOCOL.md` (quantisation check on the Wearable Device Dataset).
+- PhysioNet download, phase labels (Deviation 3) and tests for them.
+
 ## 2026-12-18
 - All WESAD runs finished: binary and three-class with PaPaGei-S, and the no-overlap sensitivity
   run. Result files added to `results/`; README shows the final tables.

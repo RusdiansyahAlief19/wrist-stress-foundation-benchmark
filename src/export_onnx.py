@@ -12,7 +12,9 @@ so the number reported for the phone model comes from the exported model itself.
 Phone numbers (latency, peak memory on Android) are measured separately on the device.
 
   python src/export_onnx.py --wesad-cache <Drive>/processed/wesad_binary_w60_s30.csv \
-      --papagei-dir papagei --weights weights/papagei_s.pt --out-dir models --results results
+      --papagei-dir papagei --weights weights/papagei_s.pt --out-dir models --results results \
+      --calibration-cache data/processed/physionet_binary_w60_s30.csv \
+      --calibration-root data/raw/physionet_wearable
 """
 from __future__ import annotations
 
@@ -101,6 +103,23 @@ def classic(args, out_dir: Path) -> dict:
     return res
 
 
+def calibration_segments(cache: str, root: str, n: int, seed: int = 0) -> np.ndarray:
+    """(n, 6, 1, 1250) model input of n windows drawn at random from a PhysioNet window table.
+    Labels are not used. Sorted by subject, so the calibration half and the test half of
+    papagei() come from different people."""
+    import physionet_wearable as pw
+    from embed_papagei import window_segments
+    from windows import slice_signal
+    win = pd.read_csv(cache, usecols=["subject", "t_start", "t_end"])
+    pick = win.sample(n=n, random_state=seed).sort_values(["subject", "t_start"])
+    segs = []
+    for subject, g in pick.groupby("subject", sort=True):
+        rec = pw.load_subject(root, subject)
+        fs = rec.rates["BVP"]
+        segs += [window_segments(slice_signal(rec, "BVP", r.t_start, r.t_end), fs) for r in g.itertuples()]
+    return np.stack(segs).astype(np.float32)[:, :, None, :]
+
+
 def papagei(args, out_dir: Path) -> dict:
     import torch
     from onnxruntime.quantization import (CalibrationDataReader, QuantFormat, QuantType,
@@ -146,7 +165,9 @@ def papagei(args, out_dir: Path) -> dict:
     finally:
         pool_cls.forward = original
     rng = np.random.default_rng(0)
-    if args.calibration_windows:            # real BVP segments (no labels), e.g. from PhysioNet
+    if args.calibration_cache:              # real BVP windows (no labels) from the Wearable Device Dataset
+        segs = calibration_segments(args.calibration_cache, args.calibration_root, args.calibration_n)
+    elif args.calibration_windows:
         segs = np.load(args.calibration_windows)["segments"].astype(np.float32)
     else:
         segs = rng.standard_normal((20, 6, 1, 1250)).astype(np.float32)
@@ -170,7 +191,21 @@ def papagei(args, out_dir: Path) -> dict:
     segs = test
     with torch.inference_mode():
         ref = np.stack([enc(torch.from_numpy(s)).numpy() for s in segs])
-    res = {"input": "6 x 1 x 1250 (six 10 s segments at 125 Hz)", "output": "512-d embedding"}
+    res = {"input": "6 x 1 x 1250 (six 10 s segments at 125 Hz)", "output": "512-d embedding",
+           "int8_calibration": {"source": ("PhysioNet windows, seed 0" if args.calibration_cache
+                                           else args.calibration_windows or "random noise"),
+                                "n_calibration": len(calib), "n_test": len(test)}}
+    # the plain export (F.pad + MaxPool), to show what ONNX Runtime's Pad->MaxPool folding does
+    naive = out_dir / "papagei_s_window_naive.onnx"
+    with torch.no_grad():
+        torch.onnx.export(enc, (x,), str(naive), input_names=["segments"], output_names=["embedding"],
+                          opset_version=17, dynamo=False)
+    sess = ort_session(naive.read_bytes())
+    emb = np.stack([sess.run(None, {"segments": s})[0] for s in segs])
+    cos = np.sum(emb * ref, 1) / (np.linalg.norm(emb, axis=1) * np.linalg.norm(ref, axis=1))
+    res["plain_export_with_ort_optimisations"] = {"cosine_to_torch_min": float(cos.min()),
+                                                  "cosine_to_torch_mean": float(cos.mean())}
+    naive.unlink()
     for name, path in (("float32", f32), ("int8_static_qdq", i8)):
         sess = ort_session(path.read_bytes())
         emb = np.stack([sess.run(None, {"segments": s})[0] for s in segs])
@@ -189,6 +224,9 @@ def main():
     ap.add_argument("--papagei-dir")
     ap.add_argument("--weights")
     ap.add_argument("--calibration-windows", help=".npz with 'segments' (n, 6, 1, 1250) of real BVP")
+    ap.add_argument("--calibration-cache", help="PhysioNet window table; n windows are drawn from it (seed 0)")
+    ap.add_argument("--calibration-root", default="data/raw/physionet_wearable")
+    ap.add_argument("--calibration-n", type=int, default=60)
     ap.add_argument("--out-dir", default="models")
     ap.add_argument("--results", default="results")
     args = ap.parse_args()

@@ -1,0 +1,44 @@
+{
+  "n_windows": 1603,
+  "n_subjects": 35,
+  "cosine_int8_to_float32": {
+    "min": 0.8277674877116874,
+    "p05": 0.9032834157778271,
+    "median": 0.9864617012192275,
+    "mean": 0.9729995256018907
+  },
+  "loso": {
+    "LogisticRegression": {
+      "mcc_float32": 0.1318156724745778,
+      "mcc_int8": 0.10780663323456294,
+      "windows_changed": 300,
+      "mcnemar": {
+        "only_1_correct": 160,
+        "only_2_correct": 140,
+        "chi2": 1.2033333333333334,
+        "p": 0.2726564687950007
+      }
+    },
+    "SVM": {
+      "mcc_float32": 0.16228207646356194,
+      "mcc_int8": 0.12931489314710892,
+      "windows_changed": 218,
+      "mcnemar": {
+        "only_1_correct": 106,
+        "only_2_correct": 112,
+        "chi2": 0.11467889908256881,
+        "p": 0.734878888121549
+      }
+    }
+  },
+  "meta": {
+    "emb_float": "emb_papagei_physionet_w60_s30.csv",
+    "emb_int8": "emb_papagei_physionet_w60_s30_int8.csv",
+    "emb_sha256": {
+      "emb_papagei_physionet_w60_s30.csv": "e4a13c162a5d67103249d46fc1bf3618b06ec61236194a08000660c81f4ed282",
+      "emb_papagei_physionet_w60_s30_int8.csv": "84c1b9ed323abdd18876265f7e16de216edd8a26197c976c2c97d941438e1aaa"
+    },
+    "python": "3.13.18",
+    "finished": "2026-12-18 06:42:04"
+  }
+}

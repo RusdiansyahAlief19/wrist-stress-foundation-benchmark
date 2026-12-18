@@ -17,6 +17,7 @@ Usage (Colab, GPU):
       --windows data/processed/wesad_binary_w60_s30.csv --wesad-root data/raw/WESAD \
       --out data/processed/emb_papagei_binary_w60_s30.csv
   # Wearable Device Dataset (PhysioNet): --dataset physionet --root data/raw/physionet_wearable
+  # exported encoder (e.g. int8, from export_onnx.py): --onnx models/papagei_s_window_int8.onnx
 """
 from __future__ import annotations
 
@@ -79,7 +80,7 @@ def load_model(papagei_dir: str, weights: str | None, device: str):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--papagei-dir", required=True)
+    ap.add_argument("--papagei-dir", help="clone of the PaPaGei repo (not needed with --onnx)")
     ap.add_argument("--weights", help="papagei_s.pt; omit only for shape tests (random weights)")
     ap.add_argument("--windows", required=True, help="feature cache CSV from run_experiments.py")
     ap.add_argument("--dataset", choices=["wesad", "physionet"], default="wesad")
@@ -87,11 +88,19 @@ def main():
     ap.add_argument("--wesad-root", help="kept for older commands; same as --root")
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch", type=int, default=256)
+    ap.add_argument("--onnx", help="window encoder from export_onnx.py (e.g. the int8 copy) instead of torch")
     args = ap.parse_args()
 
-    import torch
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = load_model(args.papagei_dir, args.weights, device)
+    if args.onnx:
+        import onnxruntime as ort
+        sess = ort.InferenceSession(args.onnx, providers=["CPUExecutionProvider"])
+        device = f"onnx:{Path(args.onnx).name}"
+    else:
+        if not args.papagei_dir:
+            ap.error("--papagei-dir is required without --onnx")
+        import torch
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        model = load_model(args.papagei_dir, args.weights, device)
     root = args.root or args.wesad_root
     if not root:
         ap.error("--root is required")
@@ -104,6 +113,12 @@ def main():
         fs = rec.rates["BVP"]
         segs = [window_segments(slice_signal(rec, "BVP", r.t_start, r.t_end), fs)
                 for r in g.itertuples()]
+        if args.onnx:                     # the exported encoder already averages the six segments
+            for r, sg in zip(g.itertuples(), segs):
+                e = sess.run(None, {"segments": sg.astype(np.float32)[:, None, :]})[0]
+                rows.append([r.subject, r.t_start, *e])
+            print(f"{subject}: {len(g)} windows, {time.time() - t0:.0f} s", flush=True)
+            continue
         n_per = [len(s) for s in segs]
         X = torch.tensor(np.concatenate(segs), dtype=torch.float32).unsqueeze(1)
         embs = []
@@ -123,7 +138,7 @@ def main():
     # no global float_format: t_start must keep full precision, it is the join key
     df.to_csv(args.out, index=False)
     print(f"wrote {args.out} ({len(rows)} windows, device={device}, "
-          f"weights={'random' if not args.weights else args.weights})")
+          f"weights={'random' if not (args.weights or args.onnx) else args.onnx or args.weights})")
 
 
 if __name__ == "__main__":
